@@ -221,23 +221,24 @@
               <h3 class="font-bold text-lg text-stone-900 mb-3 flex items-center gap-2">
                 <span>Accepted Payment Methods</span>
               </h3>
-              <ul class="space-y-2.5 text-sm text-stone-700">
-                <li class="flex items-center justify-between bg-emerald-50 px-3.5 py-2.5 rounded-xl font-medium">
-                  <span>EasyPaisa / JazzCash</span>
-                  <span class="text-emerald-700 font-bold">Instant</span>
-                </li>
-                <li class="flex items-center justify-between bg-sky-50 px-3.5 py-2.5 rounded-xl font-medium">
-                  <span>Bank Transfer (IBFT / RAAST)</span>
-                  <span class="text-sky-700 font-bold">Verified</span>
-                </li>
-                <li class="flex items-center justify-between bg-amber-50 px-3.5 py-2.5 rounded-xl font-medium">
-                  <span>International (UK / US / CA / UAE)</span>
-                  <span class="text-amber-800 font-bold">Remittance / Card</span>
-                </li>
-                <li class="flex items-center justify-between bg-rose-50 px-3.5 py-2.5 rounded-xl font-medium">
-                  <span>Cash on Delivery (Pakistan)</span>
-                  <span class="text-rose-700 font-bold">Available</span>
-                </li>
+        <div class="space-y-2.5 text-sm text-stone-700">
+  <button type="button" onclick="openPaymentInfo('EasyPaisa / JazzCash', 'Account Title: Nida Amir | Number: 0300-1234567 — Send payment screenshot on WhatsApp for instant order confirmation.')" class="w-full flex items-center justify-between bg-emerald-50 hover:bg-emerald-100 px-3.5 py-2.5 rounded-xl font-medium cursor-pointer transition">
+    <span>EasyPaisa / JazzCash</span>
+    <span class="text-emerald-700 font-bold">Instant &rarr;</span>
+  </button>
+  <button type="button" onclick="openPaymentInfo('Bank Transfer (IBFT / RAAST)', 'Bank: Meezan / HBL | Title: MN by Nida Amir | IBAN: PK00MEZN0000000000000000 — Share receipt on WhatsApp.')" class="w-full flex items-center justify-between bg-sky-50 hover:bg-sky-100 px-3.5 py-2.5 rounded-xl font-medium cursor-pointer transition">
+    <span>Bank Transfer (IBFT / RAAST)</span>
+    <span class="text-sky-700 font-bold">Verified &rarr;</span>
+  </button>
+  <button type="button" onclick="openPaymentInfo('International (UK / US / CA / UAE)', 'Wise, Remitly, Western Union & International Card links available via WhatsApp support.')" class="w-full flex items-center justify-between bg-amber-50 hover:bg-amber-100 px-3.5 py-2.5 rounded-xl font-medium cursor-pointer transition">
+    <span>International (UK / US / CA / UAE)</span>
+    <span class="text-amber-800 font-bold">Remittance / Card &rarr;</span>
+  </button>
+  <button type="button" onclick="openPaymentInfo('Cash on Delivery (Pakistan)', 'Pay in cash when your parcel arrives anywhere in Pakistan. Confirm address via WhatsApp.')" class="w-full flex items-center justify-between bg-rose-50 hover:bg-rose-100 px-3.5 py-2.5 rounded-xl font-medium cursor-pointer transition">
+    <span>Cash on Delivery (Pakistan)</span>
+    <span class="text-rose-700 font-bold">Available &rarr;</span>
+  </button>
+</div>
               </ul>
             </div>
           </div>
@@ -963,6 +964,27 @@
     }
 
     window.addEventListener("DOMContentLoaded", renderAll);
-  </script>
+ function openPaymentInfo(method, details) {
+  const existing = document.getElementById("paymentInfoModal");
+  if (existing) existing.remove();
+
+  const waText = encodeURIComponent(`Assalam-o-Alaikum ${storeData.settings.brandName}! I want to pay via ${method}. Please share payment details.`);
+  const modal = document.createElement("div");
+  modal.id = "paymentInfoModal";
+  modal.className = "fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4";
+  modal.innerHTML = `
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-amber-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-stone-900">${method}</h3>
+        <button type="button" onclick="document.getElementById('paymentInfoModal').remove()" class="text-stone-400 hover:text-stone-700 text-2xl font-bold">&times;</button>
+      </div>
+      <p class="text-sm text-stone-700 bg-amber-50/70 border border-amber-100 rounded-2xl p-4 leading-relaxed">${details}</p>
+      <a href="https://wa.me/${storeData.settings.whatsapp}?text=${waText}" target="_blank" rel="noopener" class="block w-full text-center py-3 rounded-2xl teal-gold-gradient text-white font-extrabold text-sm">
+        Confirm Payment on WhatsApp
+      </a>
+    </div>
+  `;
+  document.body.appendChild(modal);
+ } </script>
 </body>
 </html>
