@@ -1,4 +1,4 @@
-R6        <!DOCTYPE html>
+eR6        <!DOCTYPE html>
 <html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
@@ -555,18 +555,18 @@ R6        <!DOCTYPE html>
     
 const SUPABASE_CONFIG = {
   projectUrl: "https://klkgpzmlnebslmzuqpsc.supabase.co",
-  anonPublicKey: "",sb_publishable_qNTxqeKFYhhNHwgQ2KBAaw_HDOnVMZf
+  anonPublicKey: "sb_publishable_qNTxqeKFYhNhMgQ2KBAaw_HDOnVMZf",  
   tableName: "store_state",
-  rowId: "hayat_main_store"
-};
+  "afroz_store_backup_v1"
+}
 
-const LOCAL_BACKUP_KEY = "hayat_store_backup_v1";
+const LOCAL_BACKUP_KEY ="afroz_store_backup_v1"
 
 function getActiveSupabaseKey() {
   const savedInBrowser = localStorage.getItem("hayat_custom_supabase_anon_key");
   const key = (savedInBrowser || SUPABASE_CONFIG.anonPublicKey || "").trim();
-  if (!key || key === "") PASTE_YOUR_SUPABASE_ANON_PUBLIC_KEY_HERE "";
-  return key;
+  if (!key || key === "PASTE_YOUR_SUPABASE_ANON_PUBLIC_KEY_HERE") return "";  
+  
 }
 
 function setSupabasePublicKey(newKey) {
