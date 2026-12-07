@@ -1,4 +1,4 @@
-        <!DOCTYPE html>
+R6        <!DOCTYPE html>
 <html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
@@ -468,7 +468,7 @@
         aboutText: "MN by Nida Amir celebrates South Asian and contemporary fashion across winter ensembles, bridal & wedding wear, festive unstitched drops, readymade shirts, and dupattas for women across Pakistan, UK, USA, Canada, and the UAE.",
         pin: "1234"
       },
-      brands: ["HAYAT", "Festive Lawn '26", "Winter Edit", "Bridal Couture"],
+      brands: ["afrozeh", "Festive Lawn '26", "Winter Edit", "Bridal Couture"],
       products: [
         {
           id: 1,
@@ -490,7 +490,7 @@
           id: 3,
           name: "Embroidered Readymade Designer Shirt",
           category: "Readymade Shirts",
-          brand: "HAYAT",
+          brand: "afrozeh",
           pricePKR: 4300,
           image: "https://images.unsplash.com/photo-1551163943-3f6a855d1153?auto=format&fit=crop&w=800&q=75"
         },
@@ -514,7 +514,7 @@
           id: 6,
           name: "Velvet & Pashmina Winter Shawl Suit",
           category: "Winter",
-          brand: "HAYAT",
+          brand: "",
           pricePKR: 9200,
           image: "https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=800&q=75"
         }
@@ -552,14 +552,120 @@
       }
     }
 
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(storeData));
-      } catch (e) {
-        alert("Browser storage limit reached. Delete old/large uploaded items or upload fewer images at once.");
-      }
-    }
+    
+const SUPABASE_CONFIG = {
+  projectUrl: "https://klkgpzmlnebslmzuqpsc.supabase.co",
+  anonPublicKey: "",sb_publishable_qNTxqeKFYhhNHwgQ2KBAaw_HDOnVMZf
+  tableName: "store_state",
+  rowId: "hayat_main_store"
+};
 
+const LOCAL_BACKUP_KEY = "hayat_store_backup_v1";
+
+function getActiveSupabaseKey() {
+  const savedInBrowser = localStorage.getItem("hayat_custom_supabase_anon_key");
+  const key = (savedInBrowser || SUPABASE_CONFIG.anonPublicKey || "").trim();
+  if (!key || key === "") PASTE_YOUR_SUPABASE_ANON_PUBLIC_KEY_HERE "";
+  return key;
+}
+
+function setSupabasePublicKey(newKey) {
+  const cleanKey = (newKey || "").trim();
+  if (!cleanKey) return;
+  SUPABASE_CONFIG.anonPublicKey = cleanKey;
+  localStorage.setItem("hayat_custom_supabase_anon_key", cleanKey);
+}
+
+function applyLoadedStoreData(parsed) {
+  if (!parsed || typeof parsed !== "object") return;
+  if (Array.isArray(parsed.products)) storeData.products = parsed.products;
+  if (Array.isArray(parsed.brands) && parsed.brands.length) storeData.brands = parsed.brands;
+  if (Array.isArray(parsed.orders)) storeData.orders = parsed.orders;
+  if (parsed.settings && typeof parsed.settings === "object") {
+    storeData.settings = { ...storeData.settings, ...parsed.settings };
+  }
+}
+
+async function saveState() {
+  try {
+    localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify(storeData));
+  } catch (localErr) {
+    console.warn("Local storage limit reached, saving directly to Supabase...");
+  }
+
+  const apiKey = getActiveSupabaseKey();
+  if (!SUPABASE_CONFIG.projectUrl || !apiKey) {
+    console.warn("Supabase anon/public key abhi add nahi ki gayi.");
+    return;
+  }
+
+  try {
+    const endpoint = `${SUPABASE_CONFIG.projectUrl}/rest/v1/${SUPABASE_CONFIG.tableName}?on_conflict=id`;
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": apiKey,
+        "Authorization": `Bearer ${apiKey}`,
+        "Prefer": "resolution=merge-duplicates,return=minimal"
+      },
+      body: JSON.stringify([
+        {
+          id: SUPABASE_CONFIG.rowId,
+          data: storeData,
+          updated_at: new Date().toISOString()
+        }
+      ])
+    });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      console.error("Supabase save error:", errText);
+      alert("Supabase mein data save nahi ho saka. Key ya table check karen.");
+    }
+  } catch (err) {
+    console.error("Network error while saving to Supabase:", err);
+  }
+}
+
+async function loadStateFromSupabase() {
+  const apiKey = getActiveSupabaseKey();
+
+  if (SUPABASE_CONFIG.projectUrl && apiKey) {
+    try {
+      const url = `${SUPABASE_CONFIG.projectUrl}/rest/v1/${SUPABASE_CONFIG.tableName}?id=eq.${encodeURIComponent(SUPABASE_CONFIG.rowId)}&select=data`;
+      const res = await fetch(url, {
+        method: "GET",
+        headers: {
+          "apikey": apiKey,
+          "Authorization": `Bearer ${apiKey}`
+        }
+      });
+
+      if (res.ok) {
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0 && rows[0].data) {
+          applyLoadedStoreData(rows[0].data);
+          renderAll();
+          if (typeof populateAdminPanel === "function") populateAdminPanel();
+          return;
+        }
+      }
+    } catch (err) {
+      console.error("Supabase load error:", err);
+    }
+  }
+
+  try {
+    const raw = localStorage.getItem(LOCAL_BACKUP_KEY);
+    if (raw) {
+      applyLoadedStoreData(JSON.parse(raw));
+      renderAll();
+    }
+  } catch (e) {
+    console.error("Backup load error:", e);
+  }
+}
     function formatPrice(pkr) {
       const c = CURRENCY_RATES[currentCurrency] || CURRENCY_RATES.PKR;
       const val = Number(pkr || 0) * c.rate;
@@ -963,7 +1069,11 @@
       renderReviews();
     }
 
-    window.addEventListener("DOMContentLoaded", renderAll);
+    window.addEventListener("DOMContentLoaded", () => {
+  renderAll();
+  loadStateFromSupabase();
+})
+          
  function openPaymentInfo(method, details) {
   const existing = document.getElementById("paymentInfoModal");
   if (existing) existing.remove();
